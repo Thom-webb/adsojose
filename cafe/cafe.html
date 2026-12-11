@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS Cafetería - Café de los Ríos</title>
+    <style>
+        /* ================= CSS ================= */
+        :root {
+            --primary-green: #3f5230;
+            --light-bg: #f4f1e1;
+            --dark-text: #333;
+            --white: #ffffff;
+            --border-radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--light-bg);
+            color: var(--dark-text);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Panel del Menú --- */
+        .menu-panel {
+            flex: 2;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 2px solid #ddd;
+        }
+
+        .menu-header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--primary-green);
+        }
+
+        .category-title {
+            background-color: var(--primary-green);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            margin: 15px 0 10px 0;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .grid-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+        }
+
+        .menu-item {
+            background-color: var(--white);
+            padding: 12px;
+            border-radius: var(--border-radius);
+            border: 1px solid #e0e0e0;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .menu-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border-color: var(--primary-green);
+        }
+
+        .item-name { font-weight: bold; font-size: 14px; margin-bottom: 5px; }
+        .item-price { color: var(--primary-green); font-weight: bold; }
+
+        /* --- Panel Derecho (Mesas e Historial) --- */
+        .tables-panel {
+            flex: 1;
+            background-color: #e9e5d3;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            min-width: 380px;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Botones de navegación superior */
+        .view-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .view-toggle button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: var(--border-radius);
+            background-color: #d1ccb8;
+            color: #555;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .view-toggle button.active {
+            background-color: var(--primary-green);
+            color: white;
+        }
+
+        /* Pestañas de las mesas */
+        .table-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .table-tab {
+            background-color: #d1ccb8;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #555;
+            transition: background 0.2s;
+            flex: 1 1 calc(33.333% - 5px);
+            text-align: center;
+        }
+
+        .table-tab.active {
+            background-color: var(--primary-green);
+            color: var(--white);
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2);
+        }
+
+        /* Contenedor de la orden */
+        .order-container {
+            background-color: var(--white);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .order-list {
+            list-style: none;
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            min-height: 0;
+            padding-right: 5px;
+        }
+
+        .order-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+
+        .order-item-info { flex: 1; }
+        .order-item-price { font-weight: bold; margin: 0 10px; }
+
+        .btn-remove {
+            background-color: #ff4d4d;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .btn-remove:hover { background-color: #cc0000; }
+
+        .total-section {
+            border-top: 2px dashed #ddd;
+            padding-top: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--primary-green);
+            flex-shrink: 0;
+        }
+
+        .btn-cobrar {
+            background-color: var(--primary-green);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            text-transform: uppercase;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .btn-cobrar:hover { background-color: #2c3b21; }
+
+        /* --- Estilos del Historial --- */
+        
+        /* NUEVO: Panel de Total del Día */
+        .daily-summary {
+            background-color: var(--primary-green);
+            color: var(--white);
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .daily-summary span:last-child {
+            font-size: 22px;
+            color: #ffd700; /* Color dorado para resaltar el dinero */
+        }
+
+        .history-container {
+            background-color: var(--white);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            overflow-y: auto;
+            min-height: 0;
+        }
+
+        .history-card {
+            border: 1px solid #e0e0e0;
+            border-left: 5px solid var(--primary-green);
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            background-color: #fafafa;
+            font-size: 13px;
+        }
+
+        .history-card-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            color: var(--primary-green);
+            margin-bottom: 5px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 3px;
+        }
+
+        .history-items {
+            color: #555;
+            margin-bottom: 5px;
+        }
+
+        .history-total {
+            text-align: right;
+            font-weight: bold;
+            color: #d9534f;
+        }
+
+        .btn-clear-history {
+            background-color: #d9534f;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        .btn-clear-history:hover { background-color: #c9302c; }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+    </style>
+</head>
+<body>
+
+    <!-- Panel Izquierdo: Menú -->
+    <div class="menu-panel">
+        <h1 class="menu-header">CDR - Menú</h1>
+        <div id="menu-container"></div>
+    </div>
+
+    <!-- Panel Derecho: Mesas e Historial -->
+    <div class="tables-panel">
+        
+        <!-- Botones para cambiar de vista -->
+        <div class="view-toggle">
+            <button id="btn-view-tables" class="active" onclick="switchView('tables')">Mesas</button>
+            <button id="btn-view-history" onclick="switchView('history')">Historial de Ventas</button>
+        </div>
+
+        <!-- VISTA DE MESAS -->
+        <div id="view-tables" style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+            <div class="table-tabs" id="table-tabs"></div>
+            
+            <div class="order-container">
+                <h3 id="current-table-title" style="margin-bottom: 15px; flex-shrink: 0;">Mesa 1</h3>
+                <ul class="order-list" id="order-list"></ul>
+                <div class="total-section">
+                    <span>TOTAL:</span>
+                    <span id="total-amount">$0</span>
+                </div>
+                <button class="btn-cobrar" onclick="payTable()">Cobrar y Limpiar Mesa</button>
+            </div>
+        </div>
+
+        <!-- VISTA DE HISTORIAL -->
+        <div id="view-history" style="display: none; flex-direction: column; flex: 1; min-height: 0;">
+            
+            <!-- NUEVO: Panel de Total del Día -->
+            <div class="daily-summary">
+                <span>Ventas de Hoy</span>
+                <span id="daily-total">$0</span>
+            </div>
+
+            <div class="history-container" id="history-list">
+                <!-- El historial se genera aquí -->
+            </div>
+            <button class="btn-clear-history" onclick="clearHistory()">Borrar Todo el Historial</button>
+        </div>
+
+    </div>
+
+    <script>
+        /* ================= JAVASCRIPT ================= */
+        
+        // 1. DATOS DEL MENÚ
+        const menuData = {
+            "Bebidas Calientes": [
+                { name: "Café de la abuela", price: 5000 }, { name: "Clásico", price: 2500 },
+                { name: "Espresso", price: 5000 }, { name: "Doppio", price: 5000 },
+                { name: "Americano", price: 5000 }, { name: "Capuchino tradicional", price: 7000 },
+                { name: "Capu Milo", price: 7600 }, { name: "Capu Arequipe", price: 7600 },
+                { name: "Capu Kids", price: 7600 }, { name: "Capu Avellana", price: 7600 },
+                { name: "Capu Nutella", price: 7600 }, { name: "Cortado", price: 6000 },
+                { name: "Latte", price: 7000 }, { name: "Milo caliente", price: 8000 },
+                { name: "Aromática frutas deshidratadas", price: 9000 }
+            ],
+            "Bebidas Frías": [
+                { name: "Cold Brew", price: 7000 }, { name: "Orange Cold Brew", price: 10000 },
+                { name: "Ice Americano", price: 5600 }, { name: "Ice Espresso", price: 5000 },
+                { name: "Ice Latte", price: 10000 }, { name: "Ice Nutella", price: 12000 },
+                { name: "Ice Arequipe", price: 12000 }, { name: "Milo frío", price: 8500 }
+            ],
+            "Sodas": [
+                { name: "Soda de Lychee", price: 9000 }, { name: "Soda de Lulo", price: 9000 },
+                { name: "Soda de Fresa", price: 9000 }, { name: "Soda de Maracuyá", price: 9000 },
+                { name: "Maracuyá Cold Brew", price: 10000 }, { name: "Aromática en soda", price: 7000 },
+                { name: "Bretaña", price: 4500 }
+            ],
+            "Waffles": [
+                { name: "Waffle", price: 16000 }
+            ],
+            "Para Compartir": [ 
+                { name: "Nachos", price: 10000 } 
+            ],
+            "Tortas de la Casa": [
+                { name: "Torta de Zanahoria", price: 8500 }, { name: "Torta de Chocolate", price: 8500 },
+                { name: "Torta con Helado de Vainilla", price: 12000 }, { name: "Torta de Amapola", price: 8500 },
+                { name: "Torta de Temporada", price: 10000 }, { name: "Roll de Canela", price: 13000 }
+            ],
+            "Métodos de Preparación": [
+                { name: "Chemex", price: 15000 }, { name: "V-60 Switch", price: 15000 },
+                { name: "V-60", price: 15000 }, { name: "Aeropress", price: 15000 },
+                { name: "Prensa Francesa", price: 15000 }, { name: "Sifón Japonés", price: 20000 }
+            ]
+        };
+
+        // 2. ESTADO DE LA APLICACIÓN
+        const numTables = 9; 
+        let currentTable = 1;
+        let tablesState = {};
+        for (let i = 1; i <= numTables; i++) { tablesState[i] = []; }
+
+        let salesHistory = JSON.parse(localStorage.getItem('cdr_sales_history')) || [];
+
+        // 3. FUNCIONES DE RENDERIZADO
+        
+        function renderMenu() {
+            const container = document.getElementById('menu-container');
+            container.innerHTML = '';
+
+            for (const [category, items] of Object.entries(menuData)) {
+                const catTitle = document.createElement('div');
+                catTitle.className = 'category-title';
+                catTitle.innerText = category;
+                container.appendChild(catTitle);
+
+                const grid = document.createElement('div');
+                grid.className = 'grid-items';
+
+                items.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'menu-item';
+                    div.onclick = () => addItemToOrder(item);
+                    div.innerHTML = `
+                        <span class="item-name">${item.name}</span>
+                        <span class="item-price">$${item.price.toLocaleString('es-CO')}</span>
+                    `;
+                    grid.appendChild(div);
+                });
+                container.appendChild(grid);
+            }
+        }
+
+        function renderTableTabs() {
+            const tabsContainer = document.getElementById('table-tabs');
+            tabsContainer.innerHTML = '';
+
+            for (let i = 1; i <= numTables; i++) {
+                const btn = document.createElement('button');
+                btn.className = `table-tab ${i === currentTable ? 'active' : ''}`;
+                btn.innerText = `Mesa ${i}`;
+                btn.onclick = () => switchTable(i);
+                tabsContainer.appendChild(btn);
+            }
+        }
+
+        function renderOrder() {
+            const list = document.getElementById('order-list');
+            const totalSpan = document.getElementById('total-amount');
+            const title = document.getElementById('current-table-title');
+            
+            title.innerText = `Mesa ${currentTable}`;
+            list.innerHTML = '';
+            
+            let total = 0;
+            const currentOrder = tablesState[currentTable];
+
+            if (currentOrder.length === 0) {
+                list.innerHTML = '<li style="text-align: center; color: #888; margin-top: 20px;">Mesa vacía</li>';
+            } else {
+                currentOrder.forEach((item, index) => {
+                    total += item.price;
+                    const li = document.createElement('li');
+                    li.className = 'order-item';
+                    li.innerHTML = `
+                        <div class="order-item-info"><span>${item.name}</span></div>
+                        <span class="order-item-price">$${item.price.toLocaleString('es-CO')}</span>
+                        <button class="btn-remove" onclick="removeItem(${index})">X</button>
+                    `;
+                    list.appendChild(li);
+                });
+            }
+            totalSpan.innerText = `$${total.toLocaleString('es-CO')}`;
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('history-list');
+            const dailyTotalSpan = document.getElementById('daily-total');
+            container.innerHTML = '';
+
+            // --- NUEVO: CÁLCULO DE VENTAS DEL DÍA ---
+            const todayStr = new Date().toLocaleDateString('es-CO'); // Ejemplo: "14/5/2024"
+            let dailyTotal = 0;
+            let todayOrders = 0;
+
+            salesHistory.forEach(sale => {
+                // Comprobamos si la fecha de la venta empieza con la fecha de hoy
+                if (sale.date.startsWith(todayStr)) {
+                    dailyTotal += sale.total;
+                    todayOrders++;
+                }
+            });
+
+            // Mostramos el total del día (con el número de pedidos entre paréntesis)
+            dailyTotalSpan.innerHTML = `$${dailyTotal.toLocaleString('es-CO')} <span style="font-size: 14px; font-weight: normal; color: #ddd;">(${todayOrders} pedidos)</span>`;
+            // ------------------------------------------
+
+            if (salesHistory.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #888; margin-top: 20px;">No hay ventas registradas aún.</p>';
+                return;
+            }
+
+            // Mostrar las ventas más recientes primero
+            [...salesHistory].reverse().forEach(sale => {
+                let itemsSummary = sale.items.map(i => i.name).join(', ');
+                const card = document.createElement('div');
+                card.className = 'history-card';
+                card.innerHTML = `
+                    <div class="history-card-header">
+                        <span>Mesa ${sale.table}</span>
+                        <span>${sale.date}</span>
+                    </div>
+                    <div class="history-items">${itemsSummary}</div>
+                    <div class="history-total">Total: $${sale.total.toLocaleString('es-CO')}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 4. LÓGICA DE LA APLICACIÓN
+
+        function switchView(view) {
+            if (view === 'tables') {
+                document.getElementById('view-tables').style.display = 'flex';
+                document.getElementById('view-history').style.display = 'none';
+                document.getElementById('btn-view-tables').classList.add('active');
+                document.getElementById('btn-view-history').classList.remove('active');
+            } else {
+                document.getElementById('view-tables').style.display = 'none';
+                document.getElementById('view-history').style.display = 'flex';
+                document.getElementById('btn-view-tables').classList.remove('active');
+                document.getElementById('btn-view-history').classList.add('active');
+                renderHistory();
+            }
+        }
+
+        function addItemToOrder(item) {
+            tablesState[currentTable].push(item);
+            renderOrder();
+            const list = document.getElementById('order-list');
+            list.scrollTop = list.scrollHeight;
+        }
+
+        function removeItem(index) {
+            tablesState[currentTable].splice(index, 1);
+            renderOrder();
+        }
+
+        function switchTable(tableNumber) {
+            currentTable = tableNumber;
+            renderTableTabs();
+            renderOrder();
+        }
+
+        function payTable() {
+            const total = tablesState[currentTable].reduce((sum, item) => sum + item.price, 0);
+            
+            if (total === 0) {
+                alert("Esta mesa no tiene ningún pedido.");
+                return;
+            }
+
+            if (confirm(`¿Cobrar la Mesa ${currentTable} por un total de $${total.toLocaleString('es-CO')}?`)) {
+                
+                const now = new Date();
+                // Formato de fecha: DD/MM/YYYY HH:MM
+                const dateString = now.toLocaleDateString('es-CO') + ' ' + now.toLocaleTimeString('es-CO', {hour: '2-digit', minute:'2-digit'});
+                
+                const newSale = {
+                    table: currentTable,
+                    date: dateString,
+                    items: [...tablesState[currentTable]],
+                    total: total
+                };
+
+                salesHistory.push(newSale);
+                localStorage.setItem('cdr_sales_history', JSON.stringify(salesHistory));
+
+                tablesState[currentTable] = []; 
+                renderOrder();
+                alert("Venta registrada en el historial con éxito.");
+            }
+        }
+
+        function clearHistory() {
+            if (confirm("¿Estás seguro de que quieres borrar TODO el historial de ventas? Esta acción no se puede deshacer.")) {
+                salesHistory = [];
+                localStorage.removeItem('cdr_sales_history');
+                renderHistory();
+            }
+        }
+
+        // 5. INICIALIZAR LA PÁGINA
+        renderMenu();
+        renderTableTabs();
+        renderOrder();
+
+    </script>
+</body>
+</html>
